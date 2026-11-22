@@ -12,6 +12,8 @@ const RUKN_QA_WA_PLUS = '+971586634710';
 const RUKN_QA_GEO = '25.2854, 51.5310';
 const RUKN_QA_LEAK = '/water-leak-detection-company-in-qatar/';
 const RUKN_QA_HIDE_CALL = true;
+const RUKN_QA_PARENT_MEDIA = 'https://www.rukn-eltatawer.com/wp-json/wp/v2/media';
+const RUKN_QA_PARENT_UPLOADS = 'https://www.rukn-eltatawer.com/wp-content/uploads/';
 
 function rukn_qa_is_english() {
     if (function_exists('kayan_i18n_is_english') && kayan_i18n_is_english()) {
@@ -902,6 +904,195 @@ add_action('template_redirect', function () {
 });
 
 
+function rukn_qa_is_parent_media($id) {
+    return (bool) get_post_meta((int) $id, '_rukn_parent_media_id', true);
+}
+
+function rukn_qa_parent_media_ids() {
+    global $wpdb;
+    $rows = $wpdb->get_col("SELECT meta_value FROM {$wpdb->postmeta} WHERE meta_key = '_rukn_parent_media_id'");
+    $out = [];
+    foreach ((array) $rows as $v) {
+        $n = (int) $v;
+        if ($n > 0) {
+            $out[$n] = true;
+        }
+    }
+    return $out;
+}
+
+function rukn_qa_parent_media_meta($details) {
+    if (!is_array($details)) {
+        return [];
+    }
+    $meta = [
+        'width' => (int) ($details['width'] ?? 0),
+        'height' => (int) ($details['height'] ?? 0),
+        'file' => (string) ($details['file'] ?? ''),
+        'filesize' => (int) ($details['filesize'] ?? 0),
+        'sizes' => [],
+    ];
+    foreach ((array) ($details['sizes'] ?? []) as $name => $size) {
+        if (!is_array($size) || $name === 'full') {
+            continue;
+        }
+        $meta['sizes'][$name] = [
+            'file' => (string) ($size['file'] ?? ''),
+            'width' => (int) ($size['width'] ?? 0),
+            'height' => (int) ($size['height'] ?? 0),
+            'mime-type' => (string) ($size['mime_type'] ?? $size['mime-type'] ?? ''),
+            'filesize' => (int) ($size['filesize'] ?? 0),
+        ];
+    }
+    return $meta;
+}
+
+function rukn_qa_parent_media_text($value) {
+    if (is_array($value)) {
+        $value = $value['rendered'] ?? $value['raw'] ?? '';
+    }
+    return trim(wp_strip_all_tags(html_entity_decode((string) $value, ENT_QUOTES, 'UTF-8')));
+}
+
+function rukn_qa_import_parent_media_item($item, $have) {
+    $parent_id = (int) ($item['id'] ?? 0);
+    $source = (string) ($item['source_url'] ?? '');
+    $mime = (string) ($item['mime_type'] ?? '');
+    if ($parent_id <= 0 || $source === '' || strpos($mime, 'image/') !== 0) {
+        return 'skip';
+    }
+    if (strpos($source, RUKN_QA_PARENT_UPLOADS) !== 0) {
+        return 'skip';
+    }
+    if (!empty($have[$parent_id])) {
+        return 'exists';
+    }
+    $title = rukn_qa_parent_media_text($item['title'] ?? '') ?: ('parent-' . $parent_id);
+    $post_id = wp_insert_post([
+        'post_title' => $title,
+        'post_content' => rukn_qa_parent_media_text($item['description'] ?? ''),
+        'post_excerpt' => rukn_qa_parent_media_text($item['caption'] ?? ''),
+        'post_status' => 'inherit',
+        'post_type' => 'attachment',
+        'post_mime_type' => $mime,
+        'guid' => $source,
+        'post_date' => (string) ($item['date'] ?? current_time('mysql')),
+        'post_date_gmt' => (string) ($item['date_gmt'] ?? current_time('mysql', true)),
+    ], true);
+    if (is_wp_error($post_id) || !$post_id) {
+        return 'error';
+    }
+    update_post_meta($post_id, '_rukn_parent_media_id', $parent_id);
+    update_post_meta($post_id, '_rukn_parent_source_url', $source);
+    $alt = rukn_qa_parent_media_text($item['alt_text'] ?? '');
+    if ($alt !== '') {
+        update_post_meta($post_id, '_wp_attachment_image_alt', $alt);
+    }
+    $meta = rukn_qa_parent_media_meta($item['media_details'] ?? []);
+    if ($meta) {
+        wp_update_attachment_metadata($post_id, $meta);
+    }
+    return 'imported';
+}
+
+function rukn_qa_import_parent_media_page($page = 1, $per_page = 50) {
+    $page = max(1, (int) $page);
+    $per_page = min(100, max(1, (int) $per_page));
+    $url = add_query_arg([
+        'page' => $page,
+        'per_page' => $per_page,
+        'media_type' => 'image',
+        'orderby' => 'id',
+        'order' => 'asc',
+        '_fields' => 'id,source_url,mime_type,title,alt_text,caption,description,media_details,date,date_gmt',
+    ], RUKN_QA_PARENT_MEDIA);
+    $res = wp_remote_get($url, [
+        'timeout' => 45,
+        'redirection' => 2,
+        'headers' => ['User-Agent' => 'RuknQaParentMedia/1.0'],
+    ]);
+    if (is_wp_error($res)) {
+        return new WP_Error('parent_media', $res->get_error_message(), ['status' => 502]);
+    }
+    $code = (int) wp_remote_retrieve_response_code($res);
+    $raw = wp_remote_retrieve_body($res);
+    $items = json_decode($raw, true);
+    if ($code === 400 && is_array($items) && ($items['code'] ?? '') === 'rest_post_invalid_page_number') {
+        return [
+            'page' => $page,
+            'imported' => 0,
+            'exists' => 0,
+            'skip' => 0,
+            'error' => 0,
+            'count' => 0,
+            'total' => (int) wp_remote_retrieve_header($res, 'X-WP-Total'),
+            'pages' => (int) wp_remote_retrieve_header($res, 'X-WP-TotalPages'),
+            'done' => true,
+        ];
+    }
+    if ($code !== 200 || !is_array($items)) {
+        return new WP_Error('parent_media', 'parent media fetch failed', ['status' => 502, 'http' => $code]);
+    }
+    $have = rukn_qa_parent_media_ids();
+    $stats = ['imported' => 0, 'exists' => 0, 'skip' => 0, 'error' => 0];
+    foreach ($items as $item) {
+        if (!is_array($item)) {
+            $stats['skip']++;
+            continue;
+        }
+        $result = rukn_qa_import_parent_media_item($item, $have);
+        if (isset($stats[$result])) {
+            $stats[$result]++;
+        } else {
+            $stats['error']++;
+        }
+        if ($result === 'imported') {
+            $have[(int) $item['id']] = true;
+        }
+    }
+    $total = (int) wp_remote_retrieve_header($res, 'X-WP-Total');
+    $pages = (int) wp_remote_retrieve_header($res, 'X-WP-TotalPages');
+    return [
+        'page' => $page,
+        'imported' => $stats['imported'],
+        'exists' => $stats['exists'],
+        'skip' => $stats['skip'],
+        'error' => $stats['error'],
+        'count' => count($items),
+        'total' => $total,
+        'pages' => $pages,
+        'done' => $page >= $pages,
+        'copied_files' => 0,
+    ];
+}
+
+add_filter('wp_get_attachment_url', function ($url, $post_id) {
+    $src = get_post_meta((int) $post_id, '_rukn_parent_source_url', true);
+    return $src ? $src : $url;
+}, 20, 2);
+
+add_filter('wp_delete_file', function ($file) {
+    if (!is_string($file) || $file === '') {
+        return $file;
+    }
+    $uploads = wp_get_upload_dir();
+    $basedir = (string) ($uploads['basedir'] ?? '');
+    if ($basedir !== '' && strpos($file, $basedir) !== 0) {
+        return '';
+    }
+    return $file;
+}, 1);
+
+add_action('rukn_qa_sync_parent_media', function () {
+    rukn_qa_import_parent_media_page(1, 50);
+});
+
+add_action('init', function () {
+    if (!wp_next_scheduled('rukn_qa_sync_parent_media')) {
+        wp_schedule_event(time() + 3600, 'twicedaily', 'rukn_qa_sync_parent_media');
+    }
+});
+
 function rukn_qa_keep_slugs() {
     return [
         'water-leak-detection-company-in-qatar',
@@ -1643,6 +1834,30 @@ add_action('rest_api_init', function () {
                 'meta' => $meta_out,
                 'tags' => wp_get_post_terms($id, 'post_tag', ['fields' => 'names']),
             ];
+        },
+    ]);
+    register_rest_route('rukn-qa/v1', '/parent-media', [
+        'methods' => 'GET',
+        'permission_callback' => function () { return current_user_can('manage_options'); },
+        'callback' => function () {
+            $have = rukn_qa_parent_media_ids();
+            $counts = wp_count_posts('attachment');
+            $local = (int) ($counts->inherit ?? 0);
+            return [
+                'parent_linked' => count($have),
+                'library_total' => $local,
+                'copied_files' => 0,
+                'parent_uploads' => RUKN_QA_PARENT_UPLOADS,
+            ];
+        },
+    ]);
+    register_rest_route('rukn-qa/v1', '/import-parent-media', [
+        'methods' => 'POST',
+        'permission_callback' => function () { return current_user_can('manage_options'); },
+        'callback' => function ($req) {
+            $page = (int) ($req->get_param('page') ?: 1);
+            $per_page = (int) ($req->get_param('per_page') ?: 50);
+            return rukn_qa_import_parent_media_page($page, $per_page);
         },
     ]);
 });

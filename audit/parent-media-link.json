@@ -1,0 +1,54 @@
+{
+  "before": {
+    "parent_linked": 0,
+    "library_total": 41,
+    "copied_files": 0,
+    "parent_uploads": "https://www.rukn-eltatawer.com/wp-content/uploads/"
+  },
+  "after": {
+    "parent_linked": 656,
+    "library_total": 697,
+    "copied_files": 0,
+    "parent_uploads": "https://www.rukn-eltatawer.com/wp-content/uploads/"
+  },
+  "import": {
+    "imported": 656,
+    "exists": 0,
+    "skip": 0,
+    "error": 0,
+    "parent_total": 656,
+    "copied_files": 0
+  },
+  "sample": {
+    "library_total": "697",
+    "sample": [
+      {
+        "id": 22180,
+        "source_url": "https://www.rukn-eltatawer.com/wp-content/uploads/2025/11/40375.webp",
+        "parent": true
+      },
+      {
+        "id": 22179,
+        "source_url": "https://www.rukn-eltatawer.com/wp-content/uploads/2025/11/40374.webp",
+        "parent": true
+      },
+      {
+        "id": 22178,
+        "source_url": "https://www.rukn-eltatawer.com/wp-content/uploads/2025/11/40373.webp",
+        "parent": true
+      },
+      {
+        "id": 22177,
+        "source_url": "https://www.rukn-eltatawer.com/wp-content/uploads/2025/11/40372.webp",
+        "parent": true
+      },
+      {
+        "id": 22176,
+        "source_url": "https://www.rukn-eltatawer.com/wp-content/uploads/2025/11/40371.webp",
+        "parent": true
+      }
+    ]
+  },
+  "locked": 2973,
+  "copied_files": 0
+}
