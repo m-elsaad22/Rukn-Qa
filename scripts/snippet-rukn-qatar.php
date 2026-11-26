@@ -736,13 +736,22 @@ function rukn_qa_gsc_path_fixes() {
     }
     $slug = trim((string) preg_replace('#^/qa/#', '', $path), '/');
     $map = [
-        'water-leak-detection' => 'https://www.rukn-eltatawer.com/qa/water-leak-detection-company-in-qatar/',
-        'roof-insulation' => 'https://www.rukn-eltatawer.com/qa/shrkh-azl-asth-fy-qtr/',
         'pricing' => 'https://www.rukn-eltatawer.com/qa/as3ar/',
     ];
     if (isset($map[$slug])) {
         wp_safe_redirect($map[$slug], 301);
         exit;
+    }
+    // Rank Math strip-category-base emits /{child}/ while the live archive is /{parent}/{child}/.
+    if ($slug !== '' && strpos($slug, '/') === false) {
+        $term = get_term_by('slug', $slug, 'category');
+        if ($term && !is_wp_error($term) && (int) $term->parent > 0) {
+            $parent = get_term((int) $term->parent, 'category');
+            if ($parent && !is_wp_error($parent) && !empty($parent->slug)) {
+                wp_safe_redirect(home_url('/' . $parent->slug . '/' . $term->slug . '/'), 301);
+                exit;
+            }
+        }
     }
 }
 
@@ -756,7 +765,7 @@ add_filter('rank_math/sitemap/entry', function ($url, $type = '', $object = null
     } elseif (is_string($url)) {
         $loc = $url;
     }
-    if ($loc && preg_match('#/qa/(water-leak-detection|roof-insulation)/?$#', $loc)) {
+    if ($loc && preg_match('#/qa/pricing/?$#', $loc)) {
         return false;
     }
     return $url;
@@ -812,17 +821,6 @@ add_action('template_redirect', function () {
         if ($is_locked) {
             return $html;
         }
-        $html = str_replace(
-            [
-                'https://www.rukn-eltatawer.com/qa/water-leak-detection/',
-                'https://www.rukn-eltatawer.com/qa/services/water-leak-detection/',
-            ],
-            [
-                'https://www.rukn-eltatawer.com/qa/water-leak-detection-company-in-qatar/',
-                'https://www.rukn-eltatawer.com/qa/water-leak-detection-company-in-qatar/',
-            ],
-            $html
-        );
         $html = str_replace(
             'href="https://www.rukn-eltatawer.com/qa/contact-us/" title="التكييف والأجهزة الكهربائية"',
             'href="https://www.rukn-eltatawer.com/qa/central-air-conditioning-maintenance-in-qatar/" title="التكييف والأجهزة الكهربائية"',
@@ -1858,6 +1856,130 @@ add_action('rest_api_init', function () {
             $page = (int) ($req->get_param('page') ?: 1);
             $per_page = (int) ($req->get_param('per_page') ?: 50);
             return rukn_qa_import_parent_media_page($page, $per_page);
+        },
+    ]);
+    register_rest_route('rukn-qa/v1', '/ensure-terms', [
+        'methods' => 'POST',
+        'permission_callback' => function () { return current_user_can('manage_options'); },
+        'callback' => function ($req) {
+            $json = $req->get_json_params();
+            if (!is_array($json)) {
+                $json = [];
+            }
+            $created = 0;
+            $updated = 0;
+            $errors = [];
+            foreach ((array) ($json['terms'] ?? []) as $row) {
+                if (!is_array($row)) {
+                    continue;
+                }
+                $tax = (string) ($row['taxonomy'] ?? 'category');
+                $name = trim((string) ($row['name'] ?? ''));
+                $slug = sanitize_title((string) ($row['slug'] ?? ''));
+                $desc = (string) ($row['description'] ?? '');
+                $parent_slug = sanitize_title((string) ($row['parent'] ?? ''));
+                if ($name === '' || $slug === '' || !taxonomy_exists($tax)) {
+                    continue;
+                }
+                $parent = 0;
+                if ($parent_slug !== '') {
+                    $pterm = get_term_by('slug', $parent_slug, $tax);
+                    if ($pterm && !is_wp_error($pterm)) {
+                        $parent = (int) $pterm->term_id;
+                    }
+                }
+                $existing = get_term_by('slug', $slug, $tax);
+                if ($existing && !is_wp_error($existing)) {
+                    $args = [];
+                    if ($desc !== '' && trim((string) $existing->description) === '') {
+                        $args['description'] = $desc;
+                    }
+                    if ($parent && (int) $existing->parent !== $parent) {
+                        $args['parent'] = $parent;
+                    }
+                    if ($args) {
+                        $res = wp_update_term((int) $existing->term_id, $tax, $args);
+                        if (is_wp_error($res)) {
+                            $errors[] = $slug . ': ' . $res->get_error_message();
+                        } else {
+                            $updated++;
+                        }
+                    }
+                    continue;
+                }
+                $res = wp_insert_term($name, $tax, [
+                    'slug' => $slug,
+                    'description' => $desc,
+                    'parent' => $parent,
+                ]);
+                if (is_wp_error($res)) {
+                    $errors[] = $slug . ': ' . $res->get_error_message();
+                } else {
+                    $created++;
+                }
+            }
+            return ['ok' => true, 'created' => $created, 'updated' => $updated, 'errors' => array_slice($errors, 0, 20)];
+        },
+    ]);
+    register_rest_route('rukn-qa/v1', '/set-post-terms', [
+        'methods' => 'POST',
+        'permission_callback' => function () { return current_user_can('manage_options'); },
+        'callback' => function ($req) {
+            $json = $req->get_json_params();
+            if (!is_array($json)) {
+                $json = [];
+            }
+            $out = [];
+            foreach ((array) ($json['items'] ?? []) as $row) {
+                if (!is_array($row)) {
+                    continue;
+                }
+                $id = (int) ($row['id'] ?? 0);
+                if ($id <= 0) {
+                    continue;
+                }
+                $p = get_post($id);
+                if (!$p || $p->post_type !== 'post') {
+                    $out[] = ['id' => $id, 'ok' => false, 'reason' => 'missing'];
+                    continue;
+                }
+                $cat_slugs = [];
+                foreach ((array) ($row['categories'] ?? []) as $s) {
+                    $s = sanitize_title((string) $s);
+                    if ($s !== '') {
+                        $cat_slugs[] = $s;
+                    }
+                }
+                if ($cat_slugs) {
+                    wp_set_object_terms($id, $cat_slugs, 'category', false);
+                }
+                if (empty($row['preserve_cities']) && taxonomy_exists('cities')) {
+                    $city_slug = sanitize_title((string) ($row['city'] ?? ''));
+                    if ($city_slug !== '') {
+                        wp_set_object_terms($id, [$city_slug], 'cities', false);
+                    } else {
+                        wp_set_object_terms($id, [], 'cities', false);
+                    }
+                }
+                $out[] = [
+                    'id' => $id,
+                    'ok' => true,
+                    'categories' => wp_get_post_terms($id, 'category', ['fields' => 'slugs']),
+                    'cities' => taxonomy_exists('cities') ? wp_get_post_terms($id, 'cities', ['fields' => 'slugs']) : [],
+                ];
+            }
+            return ['ok' => true, 'count' => count($out), 'items' => $out];
+        },
+    ]);
+    register_rest_route('rukn-qa/v1', '/flush-rewrites', [
+        'methods' => 'POST',
+        'permission_callback' => function () { return current_user_can('manage_options'); },
+        'callback' => function () {
+            flush_rewrite_rules(false);
+            if (function_exists('do_action')) {
+                do_action('litespeed_purge_all');
+            }
+            return ['ok' => true, 'flushed' => true];
         },
     ]);
 });
