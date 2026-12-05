@@ -15,6 +15,7 @@ from kayan_article_builder import (
     service_core,
     wa_url,
 )
+from priority_city_copy import extra_html, family_for, h2s
 
 KEEP_LEAK = "water-leak-detection-company-in-qatar"
 
@@ -73,6 +74,9 @@ def build_city_article(title: str, slug: str) -> tuple[str, str, int]:
     prof = PROFILES[city]
     ptype, pack = pack_for(title, slug)
     core = service_core(title)
+    fam = family_for(title, slug, ptype)
+    hx = h2s(fam, core, city)
+    fam_extra = extra_html(fam, city, core, prof, ptype)
     wa = wa_url(title)
     img = article_image(ptype)
     pack_note = (PACK_CITY.get(ptype) or {}).get(city) or prof["buildings"]
@@ -148,45 +152,46 @@ def build_city_article(title: str, slug: str) -> tuple[str, str, int]:
     html = f"""<div class="rukn-article">
 <p>{title} خدمة في {city} من ركن التطور، لا نسخة مكررة لعنوان الحي فقط. {pack['what']} في التطبيق اليومي يعني أن الفني يتعامل مع مباني {city}: {prof['buildings']}</p>
 <section class="article-hero"><div class="hero-content">
-<span class="hero-label">{city}</span>
-<h2>{core} في {city} — نطاق مكتوب بعد فهم المبنى</h2>
+<span class="hero-label">{city} · {fam}</span>
+<h2>{hx['hero']}</h2>
 <p>أرسل الحي في {city} وصور العطل. لا سعر نهائي من رسالة دون وصف كافٍ.</p>
 <div class="hero-buttons"><a class="cta-button whatsapp-button" href="{wa}" rel="nofollow noopener" target="_blank"><i class="fab fa-whatsapp"></i> واتساب لتحديد المعاينة في {city}</a></div>
 </div></section>
-<h2>ماذا يعني {core} هنا؟</h2>
+{fam_extra}
+<h2>{hx['what']}</h2>
 <p>{pack_note} الأحياء: {prof['areas']}.</p>
 <p>{extras[0] if extras else prof['buildings']}</p>
-<h2>متى تطلب الزيارة في {city}؟</h2>
+<h2>{hx['when']}</h2>
 <ul>{''.join(f'<li>{x}</li>' for x in when)}</ul>
 <p>إن تكررت العلامة بعد «إصلاح سريع» فغالباً عُولجت النتيجة لا السبب. في مناخ {city}: {prof['climate']}</p>
-<h2>علامات نراها في مباني {city}</h2>
+<h2>{hx['signs']}</h2>
 <ul>{''.join(f'<li>{x}</li>' for x in signs)}</ul>
 <blockquote class="warning-box"><i class="fas fa-exclamation-triangle"></i> إخفاء الأثر بالدهان أو بالتعطير أو بزيادة تحميل المكيف يضيّع دليل المصدر ويرفع التكلفة لاحقاً.</blockquote>
-<h2>كيف نصل ونجدول في {city}؟</h2>
+<h2>{hx['access']}</h2>
 <p>{prof['access']}</p>
 {far}
 <p>{extras[1] if len(extras) > 1 else ''}</p>
-<h2>المناخ والمادة</h2>
+<h2>{hx['climate']}</h2>
 {coast}
 <p>{extras[2] if len(extras) > 2 else prof['climate']}</p>
-<h2>أنواع العمل داخل {core}</h2>
+<h2>{hx['types']}</h2>
 <ul>{type_html}</ul>
-<h2>خطوات الزيارة</h2>
+<h2>{hx['steps']}</h2>
 <ol>{step_html}</ol>
 <p>الأدوات: {pack.get('tools') or 'معدات تناسب مناخ قطر بعد المعاينة.'}</p>
-<h2>أخطاء تؤجّل الحل في {city}</h2>
+<h2>{hx['mistakes']}</h2>
 <ul>{''.join(f'<li>{x}</li>' for x in mistakes)}</ul>
 <p>{extras[3] if len(extras) > 3 else 'المقارنة على رقم واحد بلا بنود أغلى عند أول تصحيح.'}</p>
-<h2>ما الذي يغيّر النطاق؟</h2>
+<h2>{hx['cost']}</h2>
 <ul>{cost_html}</ul>
 <p>لا قائمة أسعار ثابتة لكل فيلا في {city}. الرقم بعد فهم الموقع.</p>
-<h2>ما لا نعد به في هذه الصفحة</h2>
-<p>لا نختلق تقييماً بالنجوم، ولا نطلب اتصالاً هاتفياً. واتساب يكفي. لا ننشر قالب {core} بالحرف في كل مدينة. صفحات المدن تبقى مفهرسة على روابطها، ومقال قطر الوطني يبقى منهجاً لا تحويلاً يبتلع صفحة {city}.</p>
+<h2>{hx['no']}</h2>
+<p>لا نختلق تقييماً بالنجوم، ولا نطلب اتصالاً هاتفياً. واتساب يكفي. صفحات المدن تبقى مفهرسة على روابطها، ومقال قطر الوطني يبقى منهجاً لا تحويلاً يبتلع صفحة {city}.</p>
 <p>{extras[4] if len(extras) > 4 else ''}</p>
 {more}
 {_siblings(city, slug, ptype)}
 {_faq(faqs)}
-<h2>خلاصة {title}</h2>
+<h2>{hx['summary']}</h2>
 <p>{desc} {prof['schedule']} التواصل واتساب.</p>
 <p><img src="{img}" alt="{title} — ركن التطور في {city}" width="800" height="450" loading="eager" decoding="async"></p>
 [post_call]

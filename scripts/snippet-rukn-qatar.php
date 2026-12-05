@@ -15,6 +15,14 @@ const RUKN_QA_HIDE_CALL = true;
 const RUKN_QA_PARENT_MEDIA = 'https://www.rukn-eltatawer.com/wp-json/wp/v2/media';
 const RUKN_QA_PARENT_UPLOADS = 'https://www.rukn-eltatawer.com/wp-content/uploads/';
 
+function rukn_qa_front_path() {
+    $path = trim((string) parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH), '/');
+    $path = preg_replace('#^qa/#', '', $path);
+    $path = preg_replace('#/page/\d+/?$#', '', $path);
+    $path = preg_replace('#/(feed|amp)/?$#', '', $path);
+    return trim((string) $path, '/');
+}
+
 function rukn_qa_is_english() {
     if (function_exists('kayan_i18n_is_english') && kayan_i18n_is_english()) {
         return true;
@@ -586,12 +594,24 @@ add_filter('rank_math/frontend/canonical', function ($canonical) {
     if (is_singular() && (int) get_queried_object_id() === 2973) {
         return 'https://www.rukn-eltatawer.com/qa/water-leak-detection-company-in-qatar/';
     }
+    if (is_page() && (int) get_queried_object_id() === 8990) {
+        return 'https://www.rukn-eltatawer.com/qa/contact-us/';
+    }
+    if (is_category()) {
+        $term = get_queried_object();
+        if ($term && !is_wp_error($term) && !empty($term->slug)) {
+            return home_url('/' . $term->slug . '/');
+        }
+    }
     if (!is_string($canonical)) {
         return $canonical;
     }
     $canonical = str_replace('https://www.rukn-eltatawer.com/qa/qa/', 'https://www.rukn-eltatawer.com/qa/', $canonical);
-    if (is_front_page()) {
-        return rukn_qa_is_english() ? 'https://www.rukn-eltatawer.com/qa/en/' : 'https://www.rukn-eltatawer.com/qa/';
+    if (is_front_page() && !is_category()) {
+        $path = rukn_qa_front_path();
+        if ($path === '' || $path === 'en') {
+            return rukn_qa_is_english() ? 'https://www.rukn-eltatawer.com/qa/en/' : 'https://www.rukn-eltatawer.com/qa/';
+        }
     }
     return $canonical;
 }, 99);
@@ -611,6 +631,212 @@ add_filter('robots_txt', function ($output, $public) {
 add_filter('rank_math/sitemap/robots', function ($robots) {
     return ['Sitemap: https://www.rukn-eltatawer.com/qa/sitemap_index.xml'];
 });
+
+add_filter('rank_math/frontend/robots', function ($robots) {
+    if (!is_array($robots)) {
+        $robots = [];
+    }
+    if (is_page() && (int) get_queried_object_id() === 8990) {
+        $robots['index'] = 'noindex';
+        $robots['follow'] = 'follow';
+        unset($robots['noindex']);
+        return $robots;
+    }
+    if (is_category()) {
+        $term = get_queried_object();
+        if ($term && !is_wp_error($term) && (int) ($term->count ?? 0) > 0) {
+            $robots['index'] = 'index';
+            $robots['follow'] = 'follow';
+            unset($robots['noindex']);
+        }
+    }
+    return $robots;
+}, 99);
+
+add_filter('wp_robots', function ($robots) {
+    if (!is_array($robots)) {
+        $robots = [];
+    }
+    if (is_page() && (int) get_queried_object_id() === 8990) {
+        $robots['noindex'] = true;
+        unset($robots['index']);
+        $robots['follow'] = true;
+    }
+    return $robots;
+}, 99);
+
+add_filter('rank_math/sitemap/exclude_taxonomy', function ($exclude, $taxonomy = '') {
+    if ($taxonomy === 'category') {
+        return false;
+    }
+    return $exclude;
+}, 10, 2);
+
+function rukn_qa_category_slug_from_path() {
+    $path = rukn_qa_front_path();
+    if ($path === '' || $path === 'en' || strpos($path, 'en/') === 0) {
+        return '';
+    }
+    $parts = explode('/', $path);
+    $first = $parts[0];
+    if (in_array($first, ['wp-json', 'wp-admin', 'wp-content', 'wp-includes', 'feed', 'sitemap', 'xmlrpc.php', 'services', 'service'], true)) {
+        return '';
+    }
+    $slug = end($parts);
+    if ($slug === '' || $slug === 'page' || ctype_digit((string) $slug)) {
+        return '';
+    }
+    $posts = get_posts([
+        'name' => $slug,
+        'post_type' => 'post',
+        'post_status' => 'publish',
+        'numberposts' => 1,
+        'fields' => 'ids',
+        'suppress_filters' => true,
+    ]);
+    if ($posts) {
+        return '';
+    }
+    $term = get_term_by('slug', $slug, 'category');
+    if ($term && !is_wp_error($term)) {
+        return $term->slug;
+    }
+    return '';
+}
+
+add_action('init', function () {
+    $slugs = get_option('rukn_qa_cat_rewrite_slugs');
+    if (!is_array($slugs) || get_option('rukn_qa_cat_rewrite_v1') !== '1') {
+        $slugs = [];
+        $terms = get_terms([
+            'taxonomy' => 'category',
+            'hide_empty' => false,
+        ]);
+        if (!is_wp_error($terms) && $terms) {
+            foreach ($terms as $term) {
+                $slug = (string) $term->slug;
+                if ($slug === '' || $slug === 'uncategorized') {
+                    continue;
+                }
+                $posts = get_posts([
+                    'name' => $slug,
+                    'post_type' => 'post',
+                    'post_status' => 'publish',
+                    'numberposts' => 1,
+                    'fields' => 'ids',
+                    'suppress_filters' => true,
+                ]);
+                if ($posts) {
+                    continue;
+                }
+                $slugs[] = $slug;
+            }
+        }
+        update_option('rukn_qa_cat_rewrite_slugs', $slugs, false);
+        update_option('rukn_qa_cat_rewrite_v1', '1');
+        $need_flush = true;
+    } else {
+        $need_flush = false;
+    }
+    foreach ($slugs as $slug) {
+        $safe = preg_quote((string) $slug, '/');
+        add_rewrite_rule('^' . $safe . '/?$', 'index.php?category_name=' . $slug, 'top');
+        add_rewrite_rule('^' . $safe . '/page/([0-9]+)/?$', 'index.php?category_name=' . $slug . '&paged=$matches[1]', 'top');
+    }
+    if ($need_flush) {
+        flush_rewrite_rules(false);
+    }
+}, 0);
+
+add_filter('request', function ($qv) {
+    if (is_admin() || wp_doing_ajax() || wp_doing_cron() || (function_exists('wp_is_json_request') && wp_is_json_request())) {
+        return $qv;
+    }
+    if (!empty($qv['p']) || !empty($qv['attachment_id']) || !empty($qv['s'])) {
+        return $qv;
+    }
+    if (!empty($qv['category_name'])) {
+        return $qv;
+    }
+    $slug = rukn_qa_category_slug_from_path();
+    if ($slug === '') {
+        return $qv;
+    }
+    unset($qv['pagename'], $qv['name'], $qv['page'], $qv['error'], $qv['page_id']);
+    $qv['category_name'] = $slug;
+    return $qv;
+}, 0);
+
+add_action('parse_request', function ($wp) {
+    if (is_admin() || wp_doing_ajax() || (function_exists('wp_is_json_request') && wp_is_json_request())) {
+        return;
+    }
+    if (!empty($wp->query_vars['p']) || !empty($wp->query_vars['attachment_id']) || !empty($wp->query_vars['s'])) {
+        return;
+    }
+    $slug = rukn_qa_category_slug_from_path();
+    if ($slug === '') {
+        return;
+    }
+    $wp->query_vars = ['category_name' => $slug];
+}, 0);
+
+add_action('pre_get_posts', function ($q) {
+    if (is_admin() || !$q->is_main_query()) {
+        return;
+    }
+    $slug = rukn_qa_category_slug_from_path();
+    if ($slug === '') {
+        return;
+    }
+    $term = get_term_by('slug', $slug, 'category');
+    if (!$term || is_wp_error($term)) {
+        return;
+    }
+    $q->set('page_id', 0);
+    $q->set('pagename', '');
+    $q->set('name', '');
+    $q->set('p', 0);
+    $q->set('post_type', 'post');
+    $q->set('category_name', $slug);
+    $q->set('cat', (int) $term->term_id);
+    $q->is_page = false;
+    $q->is_singular = false;
+    $q->is_single = false;
+    $q->is_home = false;
+    $q->is_front_page = false;
+    $q->is_404 = false;
+    $q->is_category = true;
+    $q->is_archive = true;
+}, 1);
+
+add_action('wp_head', function () {
+    if (is_page() && (int) get_queried_object_id() === 8990) {
+        echo '<meta name="robots" content="noindex, follow" />' . "\n";
+        echo '<link rel="canonical" href="https://www.rukn-eltatawer.com/qa/contact-us/" />' . "\n";
+    }
+}, 0);
+
+add_action('init', function () {
+    if (get_option('rukn_qa_index_priority_v2') === '1') {
+        return;
+    }
+    $titles = get_option('rank-math-options-titles');
+    if (is_array($titles)) {
+        $titles['tax_category_custom_robots'] = 'on';
+        $titles['tax_category_robots'] = ['index', 'follow'];
+        update_option('rank-math-options-titles', $titles, false);
+    }
+    $sm = get_option('rank-math-options-sitemap');
+    if (is_array($sm)) {
+        $sm['tax_category'] = 'on';
+        update_option('rank-math-options-sitemap', $sm, false);
+    }
+    update_option('rukn_qa_index_priority_v2', '1');
+    if (function_exists('do_action')) {
+        do_action('rank_math/sitemap/invalidate_storage');
+    }
+}, 20);
 
 add_action('wp_head', function () {
     echo '<style id="rukn-hide-call">.fab-call,a.fab-btn.fab-call,a[href^="tel:"],a[href="tel:"],a[href="tel: "],.--button-call-link-phone,.-callbutton--post-card,.post-card-buttons.-callbutton--post-card,[data-call="Phone"],.btn-call,.kayan-call-btn{display:none!important;visibility:hidden!important;pointer-events:none!important}</style>';
@@ -680,13 +906,15 @@ add_action('wp_footer', function () {
 }, 9999);
 
 add_filter('pre_get_document_title', function ($title) {
-    if (is_front_page() && !is_singular()) {
+    $path = rukn_qa_front_path();
+    if (is_front_page() && !is_singular() && !is_category() && ($path === '' || $path === 'en')) {
         return rukn_qa_home_title();
     }
     return $title;
 }, 99);
 add_filter('rank_math/frontend/title', function ($title) {
-    if (is_front_page() && !is_singular()) {
+    $path = rukn_qa_front_path();
+    if (is_front_page() && !is_singular() && !is_category() && ($path === '' || $path === 'en')) {
         return rukn_qa_home_title();
     }
     return $title;
@@ -731,10 +959,11 @@ function rukn_qa_gsc_path_fixes() {
         exit;
     }
 
-    if (!is_404()) {
-        return;
-    }
     $slug = trim((string) preg_replace('#^/qa/#', '', $path), '/');
+    if ($slug === 'contact-us-2') {
+        wp_safe_redirect(home_url('/contact-us/'), 301);
+        exit;
+    }
     $map = [
         'pricing' => 'https://www.rukn-eltatawer.com/qa/as3ar/',
     ];
@@ -742,16 +971,19 @@ function rukn_qa_gsc_path_fixes() {
         wp_safe_redirect($map[$slug], 301);
         exit;
     }
-    // Rank Math strip-category-base emits /{child}/ while the live archive is /{parent}/{child}/.
-    if ($slug !== '' && strpos($slug, '/') === false) {
-        $term = get_term_by('slug', $slug, 'category');
-        if ($term && !is_wp_error($term) && (int) $term->parent > 0) {
-            $parent = get_term((int) $term->parent, 'category');
-            if ($parent && !is_wp_error($parent) && !empty($parent->slug)) {
-                wp_safe_redirect(home_url('/' . $parent->slug . '/' . $term->slug . '/'), 301);
-                exit;
-            }
+    // Rank Math strip-category-base uses /{child}/. Nested /{parent}/{child}/ was
+    // falling through to the homepage; send it to the official short archive.
+    if ($slug !== '' && strpos($slug, '/') !== false && substr_count($slug, '/') === 1 && strpos($slug, 'en/') !== 0) {
+        $parts = explode('/', $slug);
+        $parent = get_term_by('slug', $parts[0], 'category');
+        $child = get_term_by('slug', $parts[1], 'category');
+        if ($parent && $child && !is_wp_error($parent) && !is_wp_error($child) && (int) $child->parent === (int) $parent->term_id) {
+            wp_safe_redirect(home_url('/' . $child->slug . '/'), 301);
+            exit;
         }
+    }
+    if (!is_404()) {
+        return;
     }
 }
 
