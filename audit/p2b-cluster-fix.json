@@ -1,0 +1,217 @@
+{
+  "rewrites": [
+    {
+      "id": 10280,
+      "slug": "ac-installation-and-maintenance-technician-in-qatar",
+      "words": 1400,
+      "kind": "ac_tech",
+      "ptype": "ac",
+      "http": 200,
+      "action": "rewrite",
+      "marker": "زيارة وحدة ظاهرة لا قائمة صيف ولا غسيل بيت"
+    },
+    {
+      "id": 10348,
+      "slug": "shrkh-tnzyf-dkt-mkyfat-fy-qtr",
+      "words": 1271,
+      "kind": "duct_ar",
+      "ptype": "duct",
+      "http": 200,
+      "action": "rewrite",
+      "marker": "غبار المخرج من السقف لا وحدة جدارية ولا صفحة الدكت الأخرى"
+    },
+    {
+      "id": 10420,
+      "slug": "shrkh-dhanat-kharjyh-fy-qtr",
+      "words": 1161,
+      "kind": "paint_ext",
+      "ptype": "paint",
+      "http": 200,
+      "action": "rewrite",
+      "marker": "واجهة وسلم بعد جفاف البلل لا غرف داخلية"
+    },
+    {
+      "id": 10401,
+      "slug": "shrkh-trkyb-kamyrat-mraqbh-fy-qtr",
+      "words": 1206,
+      "kind": "cameras",
+      "ptype": "elec",
+      "http": 200,
+      "action": "rewrite",
+      "marker": "زاوية وبُعد وعدّ لا تطبيق ذكي بلا كابل"
+    },
+    {
+      "id": 10402,
+      "slug": "shrkh-syanh-kamyrat-mraqbh-fy-qtr",
+      "words": 1113,
+      "kind": "cameras_maint",
+      "ptype": "elec",
+      "http": 200,
+      "action": "rewrite",
+      "marker": "صورة ميتة وكابل رطوبة لا تركيب كمبيوتر جديد"
+    },
+    {
+      "id": 10443,
+      "slug": "shrkh-tsmym-hdayq-fy-qtr",
+      "words": 1108,
+      "kind": "garden_design",
+      "ptype": "garden",
+      "http": 200,
+      "action": "rewrite",
+      "marker": "مخطط حوش وملوحة قبل العشب لا قص نخلة"
+    },
+    {
+      "id": 10444,
+      "slug": "shrkh-trkyb-ashb-snaay-fy-qtr",
+      "words": 1109,
+      "kind": "turf_art",
+      "ptype": "garden",
+      "http": 200,
+      "action": "rewrite",
+      "marker": "فرش صناعي على تربة مستوية لا عشب حي ولا مخطط بلا تنفيذ"
+    },
+    {
+      "id": 10353,
+      "slug": "aamlat-tnzyf-balsaah-fy-qtr",
+      "words": 1130,
+      "kind": "hourly",
+      "ptype": "cleaning",
+      "http": 200,
+      "action": "rewrite",
+      "marker": "ساعات ومساحات مكتوبة لا استقدام ولا بيت كامل بلا عدّ"
+    },
+    {
+      "id": 10399,
+      "slug": "shrkh-tasys-khrba-fy-qtr",
+      "words": 1101,
+      "kind": "elec_found",
+      "ptype": "elec",
+      "http": 200,
+      "action": "rewrite",
+      "marker": "تمديد نقاط قبل التشطيب لا فيشة محترقة"
+    }
+  ],
+  "cleared_keep_redirects": [
+    {
+      "slug": "ac-installation-and-maintenance-technician-in-qatar",
+      "list": {
+        "q": "ac-installation-and-maintenance-technician-in-qatar",
+        "rows": [],
+        "cache": []
+      },
+      "deleted": {
+        "ok": true,
+        "from": "ac-installation-and-maintenance-technician-in-qatar",
+        "deleted": []
+      }
+    },
+    {
+      "slug": "shrkh-tnzyf-dkt-mkyfat-fy-qtr",
+      "list": {
+        "q": "shrkh-tnzyf-dkt-mkyfat-fy-qtr",
+        "rows": [],
+        "cache": []
+      },
+      "deleted": {
+        "ok": true,
+        "from": "shrkh-tnzyf-dkt-mkyfat-fy-qtr",
+        "deleted": []
+      }
+    },
+    {
+      "slug": "shrkh-dhanat-kharjyh-fy-qtr",
+      "list": {
+        "q": "shrkh-dhanat-kharjyh-fy-qtr",
+        "rows": [],
+        "cache": []
+      },
+      "deleted": {
+        "ok": true,
+        "from": "shrkh-dhanat-kharjyh-fy-qtr",
+        "deleted": []
+      }
+    },
+    {
+      "slug": "shrkh-trkyb-kamyrat-mraqbh-fy-qtr",
+      "list": {
+        "q": "shrkh-trkyb-kamyrat-mraqbh-fy-qtr",
+        "rows": [],
+        "cache": []
+      },
+      "deleted": {
+        "ok": true,
+        "from": "shrkh-trkyb-kamyrat-mraqbh-fy-qtr",
+        "deleted": []
+      }
+    },
+    {
+      "slug": "shrkh-syanh-kamyrat-mraqbh-fy-qtr",
+      "list": {
+        "q": "shrkh-syanh-kamyrat-mraqbh-fy-qtr",
+        "rows": [],
+        "cache": []
+      },
+      "deleted": {
+        "ok": true,
+        "from": "shrkh-syanh-kamyrat-mraqbh-fy-qtr",
+        "deleted": []
+      }
+    },
+    {
+      "slug": "shrkh-tsmym-hdayq-fy-qtr",
+      "list": {
+        "q": "shrkh-tsmym-hdayq-fy-qtr",
+        "rows": [],
+        "cache": []
+      },
+      "deleted": {
+        "ok": true,
+        "from": "shrkh-tsmym-hdayq-fy-qtr",
+        "deleted": []
+      }
+    },
+    {
+      "slug": "shrkh-trkyb-ashb-snaay-fy-qtr",
+      "list": {
+        "q": "shrkh-trkyb-ashb-snaay-fy-qtr",
+        "rows": [],
+        "cache": []
+      },
+      "deleted": {
+        "ok": true,
+        "from": "shrkh-trkyb-ashb-snaay-fy-qtr",
+        "deleted": []
+      }
+    },
+    {
+      "slug": "aamlat-tnzyf-balsaah-fy-qtr",
+      "list": {
+        "q": "aamlat-tnzyf-balsaah-fy-qtr",
+        "rows": [],
+        "cache": []
+      },
+      "deleted": {
+        "ok": true,
+        "from": "aamlat-tnzyf-balsaah-fy-qtr",
+        "deleted": []
+      }
+    },
+    {
+      "slug": "shrkh-tasys-khrba-fy-qtr",
+      "list": {
+        "q": "shrkh-tasys-khrba-fy-qtr",
+        "rows": [],
+        "cache": []
+      },
+      "deleted": {
+        "ok": true,
+        "from": "shrkh-tasys-khrba-fy-qtr",
+        "deleted": []
+      }
+    }
+  ],
+  "locked": 2973,
+  "min_words": 1101,
+  "count": 9,
+  "merges": []
+}

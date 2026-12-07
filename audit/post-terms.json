@@ -1,0 +1,150 @@
+{
+  "posts": 2021,
+  "terms": 343,
+  "created": 269,
+  "updated": 16,
+  "assigned": 2021,
+  "clusters": [
+    "cleaning",
+    "pest-control",
+    "leak-detection-and-insulation",
+    "ac-services",
+    "plumbing-services",
+    "electrical-services",
+    "maintenance",
+    "installation-and-finishing",
+    "land-scaping",
+    "moving-storing",
+    "pool-services",
+    "building-services",
+    "service"
+  ],
+  "samples": [
+    {
+      "slug": "apartment-cleaning-doha",
+      "http": 200,
+      "rows": [
+        {
+          "id": 10724,
+          "slug": "apartment-cleaning-doha",
+          "title": {
+            "raw": "شركة تنظيف شقق في الدوحة",
+            "rendered": "شركة تنظيف شقق في الدوحة"
+          },
+          "categories": [
+            2756,
+            251,
+            3716
+          ],
+          "cities": [
+            2949
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "water-leak-detection-doha",
+      "http": 200,
+      "rows": [
+        {
+          "id": 11132,
+          "slug": "water-leak-detection-doha",
+          "title": {
+            "raw": "شركة كشف تسربات المياه في الدوحة",
+            "rendered": "شركة كشف تسربات المياه في الدوحة"
+          },
+          "categories": [
+            3702,
+            2778,
+            166
+          ],
+          "cities": [
+            2949
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "house-cleaning-in-qatar",
+      "http": 200,
+      "rows": [
+        {
+          "id": 10258,
+          "slug": "house-cleaning-in-qatar",
+          "title": {
+            "raw": "شركة تنظيف منازل في قطر",
+            "rendered": "شركة تنظيف منازل في قطر"
+          },
+          "categories": [
+            2754,
+            251
+          ],
+          "cities": []
+        }
+      ]
+    },
+    {
+      "slug": "water-leak-detection-company-in-qatar",
+      "http": 200,
+      "rows": [
+        {
+          "id": 2973,
+          "slug": "water-leak-detection-company-in-qatar",
+          "title": {
+            "raw": "شركة كشف تسربات المياه في قطر",
+            "rendered": "شركة كشف تسربات المياه في قطر"
+          },
+          "categories": [
+            2778,
+            166
+          ],
+          "cities": [
+            2949
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "hospital-clinic-cleaning-doha",
+      "http": 200,
+      "rows": [
+        {
+          "id": 10772,
+          "slug": "hospital-clinic-cleaning-doha",
+          "title": {
+            "raw": "شركة تنظيف مستشفيات وعيادات في الدوحة",
+            "rendered": "شركة تنظيف مستشفيات وعيادات في الدوحة"
+          },
+          "categories": [
+            3742,
+            251,
+            3716
+          ],
+          "cities": [
+            2949
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "ac-installation-and-maintenance-technician-in-qatar",
+      "http": 200,
+      "rows": [
+        {
+          "id": 10280,
+          "slug": "ac-installation-and-maintenance-technician-in-qatar",
+          "title": {
+            "raw": "فني تركيب وصيانة تكييف في قطر",
+            "rendered": "فني تركيب وصيانة تكييف في قطر"
+          },
+          "categories": [
+            3412,
+            3518
+          ],
+          "cities": []
+        }
+      ]
+    }
+  ],
+  "locked": 2973
+}
