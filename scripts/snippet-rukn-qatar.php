@@ -37,6 +37,212 @@ function rukn_qa_is_english() {
     return (bool) preg_match('#(^|/)en(/|$)#', $uri);
 }
 
+function rukn_qa_hreflang_pairs() {
+    return [
+        2973 => 12866,
+        10324 => 12867,
+        10254 => 12868,
+    ];
+}
+
+function rukn_qa_hreflang_urls() {
+    $ar_home = 'https://www.rukn-eltatawer.com/qa/';
+    $en_home = 'https://www.rukn-eltatawer.com/qa/en/';
+    $pairs = rukn_qa_hreflang_pairs();
+    $rev = array_flip($pairs);
+    $clean = static function ($url) {
+        $url = str_replace('https://www.rukn-eltatawer.com/qa/qa/', 'https://www.rukn-eltatawer.com/qa/', (string) $url);
+        $url = str_replace('/qa/en/qa/', '/qa/en/', $url);
+        return $url;
+    };
+    if (is_front_page() && !is_singular() && !is_category() && !is_paged()) {
+        return ['ar' => $ar_home, 'en' => $en_home, 'x-default' => $ar_home];
+    }
+    if (is_singular('post') || is_singular('page')) {
+        $id = (int) get_queried_object_id();
+        if ($id === 8990) {
+            return [];
+        }
+        $link = $clean(get_permalink($id));
+        if ($link === '') {
+            return [];
+        }
+        if (isset($pairs[$id])) {
+            $en = $clean(get_permalink((int) $pairs[$id]));
+            return ['ar' => $link, 'en' => $en, 'x-default' => $link];
+        }
+        if (isset($rev[$id])) {
+            $ar = $clean(get_permalink((int) $rev[$id]));
+            return ['ar' => $ar, 'en' => $link, 'x-default' => $ar];
+        }
+        if (strpos($link, '/qa/en/') !== false) {
+            return ['en' => $link, 'x-default' => $ar_home];
+        }
+        return ['ar' => $link, 'x-default' => $link];
+    }
+    if (is_category()) {
+        $term = get_queried_object();
+        if ($term && !is_wp_error($term) && !empty($term->slug) && strpos((string) $term->slug, '-en') === false) {
+            $url = home_url('/' . $term->slug . '/');
+            return ['ar' => $url, 'x-default' => $url];
+        }
+    }
+    return [];
+}
+
+function rukn_qa_hreflang_link_html() {
+    $html = '';
+    foreach (rukn_qa_hreflang_urls() as $lang => $href) {
+        if (!is_string($href) || $href === '') {
+            continue;
+        }
+        if (strpos($href, '/qa/en/qa/') !== false) {
+            continue;
+        }
+        if (preg_match('#https://www\.rukn-eltatawer\.com/water-leak-detection-company-in-qatar/?$#', $href)) {
+            continue;
+        }
+        $html .= '<link rel="alternate" href="' . esc_url($href) . '" hreflang="' . esc_attr($lang) . '" />' . "\n";
+    }
+    return $html;
+}
+
+function rukn_qa_allowed_en_urls() {
+    return [
+        'https://www.rukn-eltatawer.com/qa/en/',
+        'https://www.rukn-eltatawer.com/qa/en/water-leak-detection-qatar-en/',
+        'https://www.rukn-eltatawer.com/qa/en/roof-insulation-qatar-en/',
+        'https://www.rukn-eltatawer.com/qa/en/ac-maintenance-qatar-en/',
+    ];
+}
+
+function rukn_qa_normalize_abs_url($url) {
+    $url = strtok((string) $url, '?#');
+    $url = str_replace('http://', 'https://', $url);
+    $url = str_replace('https://rukn-eltatawer.com/', 'https://www.rukn-eltatawer.com/', $url);
+    if ($url !== '' && substr($url, -1) !== '/') {
+        $url .= '/';
+    }
+    return $url;
+}
+
+function rukn_qa_is_allowed_en_url($url) {
+    $url = rukn_qa_normalize_abs_url($url);
+    foreach (rukn_qa_allowed_en_urls() as $ok) {
+        if ($url === rukn_qa_normalize_abs_url($ok)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+function rukn_qa_lang_switch_targets() {
+    $urls = rukn_qa_hreflang_urls();
+    $ar = $urls['ar'] ?? ($urls['x-default'] ?? 'https://www.rukn-eltatawer.com/qa/');
+    $en = $urls['en'] ?? 'https://www.rukn-eltatawer.com/qa/en/';
+    if (is_singular('services') && (int) get_queried_object_id() === 1877) {
+        $ar = 'https://www.rukn-eltatawer.com/qa/water-leak-detection-company-in-qatar/';
+        $en = 'https://www.rukn-eltatawer.com/qa/en/water-leak-detection-qatar-en/';
+    }
+    return ['ar' => $ar, 'en' => $en];
+}
+
+function rukn_qa_safe_preg($html, $pattern, $replacement, $limit = -1) {
+    if (!is_string($html) || $html === '') {
+        return $html;
+    }
+    $out = preg_replace($pattern, $replacement, $html, $limit);
+    return is_string($out) ? $out : $html;
+}
+
+function rukn_qa_rewrite_fake_en_hrefs($html) {
+    if (!is_string($html) || $html === '') {
+        return $html;
+    }
+    $targets = rukn_qa_lang_switch_targets();
+    $en = esc_url($targets['en']);
+    $ar = esc_url($targets['ar']);
+    $html = rukn_qa_safe_preg(
+        $html,
+        '#href="https://www\.rukn-eltatawer\.com/qa/en/(?!water-leak-detection-qatar-en/?|roof-insulation-qatar-en/?|ac-maintenance-qatar-en/?)([^"]+)"#i',
+        'href="https://www.rukn-eltatawer.com/qa/$1"'
+    );
+    $html = rukn_qa_safe_preg(
+        $html,
+        '#href="/qa/en/(?!water-leak-detection-qatar-en/?|roof-insulation-qatar-en/?|ac-maintenance-qatar-en/?)([^"]+)"#i',
+        'href="/qa/$1"'
+    );
+    $html = rukn_qa_safe_preg(
+        $html,
+        '#(<a\b[^>]*kayan-lang-link[^>]*hreflang="en"[^>]*href=")[^"]+#i',
+        '$1' . $en
+    );
+    $html = rukn_qa_safe_preg(
+        $html,
+        '#(<a\b[^>]*kayan-lang-link[^>]*href=")[^"]+("[^>]*hreflang="en")#i',
+        '$1' . $en . '$2'
+    );
+    $html = rukn_qa_safe_preg(
+        $html,
+        '#(<a\b[^>]*kayan-lang-link[^>]*hreflang="ar"[^>]*href=")[^"]+#i',
+        '$1' . $ar
+    );
+    $html = rukn_qa_safe_preg(
+        $html,
+        '#(<a\b[^>]*kayan-lang-link[^>]*href=")[^"]+("[^>]*hreflang="ar")#i',
+        '$1' . $ar . '$2'
+    );
+    return $html;
+}
+
+function rukn_qa_ensure_document_title($html) {
+    if (!is_string($html) || $html === '' || stripos($html, '<title') !== false) {
+        return $html;
+    }
+    $title = '';
+    if (is_category()) {
+        $term = get_queried_object();
+        if ($term && !is_wp_error($term) && !empty($term->name)) {
+            $title = rukn_qa_is_english()
+                ? ($term->name . ' | Rukn El-Tatawer Qatar')
+                : ($term->name . ' | ركن التطور قطر');
+        }
+    } elseif (is_front_page() && !is_singular() && !is_category()) {
+        $title = rukn_qa_home_title();
+    } elseif (is_singular()) {
+        $title = get_the_title();
+        if (is_string($title) && $title !== '') {
+            $title .= rukn_qa_is_english() ? ' | Rukn El-Tatawer Qatar' : ' | ركن التطور قطر';
+        }
+    }
+    if ($title === '') {
+        return $html;
+    }
+    return rukn_qa_safe_preg($html, '#(<head[^>]*>)#i', '$1<title>' . esc_html($title) . '</title>' . "\n", 1);
+}
+
+function rukn_qa_inject_hreflang($html) {
+    if (!is_string($html) || $html === '') {
+        return $html;
+    }
+    $html = rukn_qa_safe_preg($html, '#<link\b[^>]*\bhreflang\b[^>]*>\s*#i', '');
+    $tags = rukn_qa_hreflang_link_html();
+    if ($tags !== '' && stripos($html, '<head') !== false) {
+        $html = rukn_qa_safe_preg($html, '#(<head[^>]*>)#i', '$1' . $tags, 1);
+    }
+    return $html;
+}
+
+function rukn_qa_should_noindex() {
+    if (is_attachment() || is_author() || is_search() || is_date() || is_tag() || is_feed()) {
+        return true;
+    }
+    if (is_paged() && (is_home() || is_front_page())) {
+        return true;
+    }
+    return false;
+}
+
 function rukn_qa_home_title() {
     return rukn_qa_is_english()
         ? 'Rukn El-Tatawer Qatar | Water leak detection, roof insulation and home maintenance in Doha'
@@ -594,6 +800,9 @@ add_filter('rank_math/frontend/canonical', function ($canonical) {
     if (is_singular() && (int) get_queried_object_id() === 2973) {
         return 'https://www.rukn-eltatawer.com/qa/water-leak-detection-company-in-qatar/';
     }
+    if (is_singular('services') && (int) get_queried_object_id() === 1877) {
+        return 'https://www.rukn-eltatawer.com/qa/water-leak-detection-company-in-qatar/';
+    }
     if (is_page() && (int) get_queried_object_id() === 8990) {
         return 'https://www.rukn-eltatawer.com/qa/contact-us/';
     }
@@ -625,12 +834,23 @@ add_filter('robots_txt', function ($output, $public) {
     if (strpos($output, 'rukn-eltatawer.com/qa/sitemap_index.xml') === false) {
         $output .= "\nSitemap: https://www.rukn-eltatawer.com/qa/sitemap_index.xml\n";
     }
+    if (strpos($output, 'Disallow: /qa/?s=') === false) {
+        $output .= "Disallow: /qa/?s=\nDisallow: /qa/search/\n";
+    }
     return $output;
 }, 99, 2);
 
 add_filter('rank_math/sitemap/robots', function ($robots) {
     return ['Sitemap: https://www.rukn-eltatawer.com/qa/sitemap_index.xml'];
 });
+
+add_filter('robots_txt', function ($output, $public) {
+    $output = (string) $output;
+    if (strpos($output, 'Disallow: /qa/?s=') === false) {
+        $output .= "Disallow: /qa/?s=\nDisallow: /qa/search/\n";
+    }
+    return $output;
+}, 999, 2);
 
 add_filter('rank_math/frontend/robots', function ($robots) {
     if (!is_array($robots)) {
@@ -641,6 +861,23 @@ add_filter('rank_math/frontend/robots', function ($robots) {
         $robots['follow'] = 'follow';
         unset($robots['noindex']);
         return $robots;
+    }
+    if (is_singular('services') && (int) get_queried_object_id() === 1877) {
+        $robots['index'] = 'noindex';
+        $robots['follow'] = 'follow';
+        unset($robots['noindex']);
+        return $robots;
+    }
+    if (rukn_qa_should_noindex()) {
+        $robots['index'] = 'noindex';
+        $robots['follow'] = 'follow';
+        unset($robots['noindex']);
+        return $robots;
+    }
+    if (is_singular('post') || (is_page() && (int) get_queried_object_id() !== 8990)) {
+        $robots['index'] = 'index';
+        $robots['follow'] = 'follow';
+        unset($robots['noindex']);
     }
     if (is_category()) {
         $term = get_queried_object();
@@ -657,7 +894,7 @@ add_filter('wp_robots', function ($robots) {
     if (!is_array($robots)) {
         $robots = [];
     }
-    if (is_page() && (int) get_queried_object_id() === 8990) {
+    if ((is_page() && (int) get_queried_object_id() === 8990) || rukn_qa_should_noindex()) {
         $robots['noindex'] = true;
         unset($robots['index']);
         $robots['follow'] = true;
@@ -665,7 +902,15 @@ add_filter('wp_robots', function ($robots) {
     return $robots;
 }, 99);
 
+add_filter('pll_rel_hreflang_attributes', function ($hreflangs) {
+    $urls = rukn_qa_hreflang_urls();
+    return $urls ?: [];
+}, 99);
+
 add_filter('rank_math/sitemap/exclude_taxonomy', function ($exclude, $taxonomy = '') {
+    if (in_array($taxonomy, ['post_tag', 'post_format'], true)) {
+        return true;
+    }
     if ($taxonomy === 'category') {
         return false;
     }
@@ -785,6 +1030,14 @@ add_action('pre_get_posts', function ($q) {
     if (is_admin() || !$q->is_main_query()) {
         return;
     }
+    if ($q->is_search()) {
+        $q->set('posts_per_page', 6);
+        $q->set('post_type', 'post');
+        $q->set('no_found_rows', true);
+        $q->set('update_post_meta_cache', false);
+        $q->set('update_post_term_cache', false);
+        $q->set('ignore_sticky_posts', true);
+    }
     $slug = rukn_qa_category_slug_from_path();
     if ($slug === '') {
         return;
@@ -815,24 +1068,45 @@ add_action('wp_head', function () {
         echo '<meta name="robots" content="noindex, follow" />' . "\n";
         echo '<link rel="canonical" href="https://www.rukn-eltatawer.com/qa/contact-us/" />' . "\n";
     }
+    if (is_singular('services') && (int) get_queried_object_id() === 1877) {
+        echo '<meta name="robots" content="noindex, follow" />' . "\n";
+        echo '<link rel="canonical" href="https://www.rukn-eltatawer.com/qa/water-leak-detection-company-in-qatar/" />' . "\n";
+    }
+    if (rukn_qa_should_noindex()) {
+        echo '<meta name="robots" content="noindex, follow" />' . "\n";
+    }
+    echo rukn_qa_hreflang_link_html();
 }, 0);
 
 add_action('init', function () {
-    if (get_option('rukn_qa_index_priority_v2') === '1') {
+    if (get_option('rukn_qa_index_priority_v2') === '1' && get_option('rukn_qa_gsc_console_v1') === '1') {
         return;
     }
     $titles = get_option('rank-math-options-titles');
     if (is_array($titles)) {
         $titles['tax_category_custom_robots'] = 'on';
         $titles['tax_category_robots'] = ['index', 'follow'];
+        $titles['author_custom_robots'] = 'on';
+        $titles['author_robots'] = ['noindex', 'follow'];
+        $titles['disable_date_archives'] = 'on';
+        $titles['noindex_search'] = 'on';
         update_option('rank-math-options-titles', $titles, false);
+    }
+    $gen = get_option('rank-math-options-general');
+    if (is_array($gen)) {
+        $gen['attachment_redirect_urls'] = 'on';
+        $gen['noindex_search'] = 'on';
+        update_option('rank-math-options-general', $gen, false);
     }
     $sm = get_option('rank-math-options-sitemap');
     if (is_array($sm)) {
         $sm['tax_category'] = 'on';
+        $sm['authors'] = 'off';
+        $sm['pt_attachment'] = 'off';
         update_option('rank-math-options-sitemap', $sm, false);
     }
     update_option('rukn_qa_index_priority_v2', '1');
+    update_option('rukn_qa_gsc_console_v1', '1');
     if (function_exists('do_action')) {
         do_action('rank_math/sitemap/invalidate_storage');
     }
@@ -905,20 +1179,23 @@ add_action('wp_footer', function () {
     }
 }, 9999);
 
-add_filter('pre_get_document_title', function ($title) {
+function rukn_qa_archive_document_title($title) {
     $path = rukn_qa_front_path();
     if (is_front_page() && !is_singular() && !is_category() && ($path === '' || $path === 'en')) {
         return rukn_qa_home_title();
     }
-    return $title;
-}, 99);
-add_filter('rank_math/frontend/title', function ($title) {
-    $path = rukn_qa_front_path();
-    if (is_front_page() && !is_singular() && !is_category() && ($path === '' || $path === 'en')) {
-        return rukn_qa_home_title();
+    if (is_category()) {
+        $term = get_queried_object();
+        if ($term && !is_wp_error($term) && !empty($term->name)) {
+            return rukn_qa_is_english()
+                ? ($term->name . ' | Rukn El-Tatawer Qatar')
+                : ($term->name . ' | ركن التطور قطر');
+        }
     }
     return $title;
-}, 99);
+}
+add_filter('pre_get_document_title', 'rukn_qa_archive_document_title', 99);
+add_filter('rank_math/frontend/title', 'rukn_qa_archive_document_title', 99);
 
 add_filter('language_attributes', function ($out) {
     if (rukn_qa_is_english()) {
@@ -959,9 +1236,65 @@ function rukn_qa_gsc_path_fixes() {
         exit;
     }
 
+    if (strpos($path, '/qa/en/qa/') !== false) {
+        $dest = 'https://www.rukn-eltatawer.com' . str_replace('/qa/en/qa/', '/qa/en/', $path) . $suffix;
+        wp_safe_redirect($dest, 301);
+        exit;
+    }
+
     $slug = trim((string) preg_replace('#^/qa/#', '', $path), '/');
     if ($slug === 'contact-us-2') {
         wp_safe_redirect(home_url('/contact-us/'), 301);
+        exit;
+    }
+    if (is_attachment()) {
+        $att_id = (int) get_queried_object_id();
+        $parent = wp_get_post_parent_id($att_id);
+        $dest = $parent ? get_permalink($parent) : wp_get_attachment_url($att_id);
+        if (is_string($dest) && $dest !== '') {
+            wp_safe_redirect($dest, 301);
+            exit;
+        }
+    }
+    if (strpos($slug, 'en/') === 0) {
+        $rest = trim(substr($slug, 3), '/');
+        if ($rest !== '' && strpos($rest, '/') === false) {
+            $en_self = get_posts([
+                'name' => $rest,
+                'post_type' => 'post',
+                'post_status' => 'publish',
+                'numberposts' => 1,
+                'fields' => 'ids',
+                'suppress_filters' => true,
+            ]);
+            if (!$en_self) {
+                $ar_exists = get_posts([
+                    'name' => $rest,
+                    'post_type' => ['post', 'page'],
+                    'post_status' => 'publish',
+                    'numberposts' => 1,
+                    'fields' => 'ids',
+                    'suppress_filters' => true,
+                ]);
+                global $wpdb;
+                $term_id = (int) $wpdb->get_var($wpdb->prepare(
+                    "SELECT tt.term_id FROM {$wpdb->terms} t
+                     INNER JOIN {$wpdb->term_taxonomy} tt ON tt.term_id = t.term_id
+                     WHERE t.slug = %s AND tt.taxonomy = 'category' LIMIT 1",
+                    $rest
+                ));
+                if ($ar_exists || $term_id) {
+                    wp_safe_redirect(home_url('/' . $rest . '/'), 301);
+                    exit;
+                }
+            }
+        }
+    }
+    if ((is_home() || is_front_page()) && is_paged()) {
+        global $paged;
+        $page_num = (int) ($paged ?: get_query_var('paged'));
+        $dest = home_url('/blog/' . ($page_num > 1 ? 'page/' . $page_num . '/' : ''));
+        wp_safe_redirect($dest, 301);
         exit;
     }
     $map = [
@@ -997,8 +1330,49 @@ add_filter('rank_math/sitemap/entry', function ($url, $type = '', $object = null
     } elseif (is_string($url)) {
         $loc = $url;
     }
-    if ($loc && preg_match('#/qa/pricing/?$#', $loc)) {
+    if ($loc === '') {
+        return $url;
+    }
+    if (preg_match('#/qa/pricing/?$#', $loc) || strpos($loc, '/contact-us-2') !== false) {
         return false;
+    }
+    if (is_object($object) && isset($object->ID) && (int) $object->ID === 1877) {
+        return false;
+    }
+    if (strpos($loc, '/qa/services/water-leak-detection') !== false) {
+        return false;
+    }
+    if (strpos($loc, '/qa/en/qa/') !== false || strpos($loc, '/qa/qa/') !== false) {
+        return false;
+    }
+    $is_term = ($type === 'term' || $type === 'category' || (is_object($object) && isset($object->taxonomy) && $object->taxonomy === 'category'));
+    if ($is_term) {
+        if (strpos($loc, '/qa/en/') !== false) {
+            return false;
+        }
+        $slug = is_object($object) ? (string) ($object->slug ?? '') : '';
+        if ($slug === '' && preg_match('#/qa/([^/]+)/?$#', $loc, $m)) {
+            $slug = $m[1];
+        }
+        if ($slug !== '' && preg_match('/(-en$|-in-(doha|lusail|al-|umm-salal)|(?:^|-)service-in-)/', $slug)) {
+            return false;
+        }
+        if (is_object($object) && isset($object->count) && (int) $object->count < 1) {
+            return false;
+        }
+        if ($slug !== '') {
+            $posts = get_posts([
+                'name' => $slug,
+                'post_type' => 'post',
+                'post_status' => 'publish',
+                'numberposts' => 1,
+                'fields' => 'ids',
+                'suppress_filters' => true,
+            ]);
+            if ($posts) {
+                return false;
+            }
+        }
     }
     return $url;
 }, 10, 3);
@@ -1021,9 +1395,11 @@ add_action('template_redirect', function () {
         return;
     }
     ob_start(function ($html) {
-        if (!is_string($html)) {
+        if (!is_string($html) || $html === '') {
             return $html;
         }
+        $original = $html;
+        try {
         $is_locked = is_singular() && (int) get_queried_object_id() === 2973;
         $html = preg_replace('#https://(?:wa\.me|api\.whatsapp\.com/send\?phone=)/?\+?(?:97431110184|97431553076|971586634710)#', 'https://wa.me/971586634710', $html);
         $html = preg_replace('#href="tel:[^"]*"#', 'href="#"', $html);
@@ -1040,18 +1416,55 @@ add_action('template_redirect', function () {
                 'https://www.rukn-eltatawer.com/qa/qa/',
                 'https://rukn-eltatawer.com/qa/qa/',
                 'http://www.rukn-eltatawer.com/qa/qa/',
+                '/qa/en/qa/',
                 '/qa/qa/',
             ],
             [
                 'https://www.rukn-eltatawer.com/qa/',
                 'https://www.rukn-eltatawer.com/qa/',
                 'https://www.rukn-eltatawer.com/qa/',
+                '/qa/en/',
                 '/qa/',
             ],
             $html
         );
+        $html = preg_replace(
+            '#https://www\.rukn-eltatawer\.com/(?!qa/)water-leak-detection-company-in-qatar/?#',
+            'https://www.rukn-eltatawer.com/qa/water-leak-detection-company-in-qatar/',
+            $html
+        );
+        $html = preg_replace(
+            '#(href=["\'])https://www\.rukn-eltatawer\.com/qa/en/water-leak-detection-company-in-qatar/?#',
+            '$1https://www.rukn-eltatawer.com/qa/en/water-leak-detection-qatar-en/',
+            $html
+        );
+        $html = preg_replace(
+            '#(href=["\'])https://www\.rukn-eltatawer\.com/qa/en/shrkh-azl-asth-fy-qtr/?#',
+            '$1https://www.rukn-eltatawer.com/qa/en/roof-insulation-qatar-en/',
+            $html
+        );
+        $html = preg_replace(
+            '#(href=["\'])https://www\.rukn-eltatawer\.com/qa/en/split-ac-maintenance-in-qatar/?#',
+            '$1https://www.rukn-eltatawer.com/qa/en/ac-maintenance-qatar-en/',
+            $html
+        );
+        $html = rukn_qa_rewrite_fake_en_hrefs($html);
+        $html = rukn_qa_inject_hreflang($html);
+        $html = rukn_qa_ensure_document_title($html);
+        if (is_singular('services') && (int) get_queried_object_id() === 1877) {
+            $html = preg_replace(
+                '#(<link\b[^>]*rel=["\']canonical["\'][^>]*href=["\'])[^"\']+#i',
+                '$1https://www.rukn-eltatawer.com/qa/water-leak-detection-company-in-qatar/',
+                $html
+            );
+            $html = preg_replace(
+                '#(<link\b[^>]*href=["\'])[^"\']+([^>]*rel=["\']canonical["\'])#i',
+                '$1https://www.rukn-eltatawer.com/qa/water-leak-detection-company-in-qatar/$2',
+                $html
+            );
+        }
         if ($is_locked) {
-            return $html;
+            return (is_string($html) && strlen($html) > 500) ? $html : $original;
         }
         $html = str_replace(
             'href="https://www.rukn-eltatawer.com/qa/contact-us/" title="التكييف والأجهزة الكهربائية"',
@@ -1129,7 +1542,10 @@ add_action('template_redirect', function () {
                 1
             );
         }
-        return $html;
+        return (is_string($html) && strlen($html) > 500) ? $html : $original;
+        } catch (Throwable $e) {
+            return $original;
+        }
     });
 });
 
@@ -2201,6 +2617,28 @@ add_action('rest_api_init', function () {
                 ];
             }
             return ['ok' => true, 'count' => count($out), 'items' => $out];
+        },
+    ]);
+    register_rest_route('rukn-qa/v1', '/gsc-audit', [
+        'methods' => 'GET',
+        'permission_callback' => function () { return current_user_can('manage_options'); },
+        'callback' => function () {
+            global $wpdb;
+            $noindex = $wpdb->get_results(
+                "SELECT p.ID, p.post_type, p.post_status, p.post_name
+                 FROM {$wpdb->postmeta} m
+                 INNER JOIN {$wpdb->posts} p ON p.ID = m.post_id
+                 WHERE m.meta_key = 'rank_math_robots' AND m.meta_value LIKE '%noindex%'
+                 AND p.post_status IN ('publish','inherit')
+                 LIMIT 80",
+                ARRAY_A
+            );
+            return [
+                'ok' => true,
+                'noindex' => $noindex,
+                'noindex_count' => is_array($noindex) ? count($noindex) : 0,
+                'gsc_console_v1' => get_option('rukn_qa_gsc_console_v1'),
+            ];
         },
     ]);
     register_rest_route('rukn-qa/v1', '/flush-rewrites', [

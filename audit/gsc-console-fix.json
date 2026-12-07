@@ -1,0 +1,141 @@
+{
+  "locked": 2973,
+  "noindex_before": [
+    {
+      "ID": "1877",
+      "post_type": "services",
+      "post_status": "publish",
+      "post_name": "water-leak-detection"
+    },
+    {
+      "ID": "8990",
+      "post_type": "page",
+      "post_status": "publish",
+      "post_name": "contact-us-2"
+    }
+  ],
+  "reindexed": [],
+  "noindex_after": [
+    {
+      "ID": "1877",
+      "post_type": "services",
+      "post_status": "publish",
+      "post_name": "water-leak-detection"
+    },
+    {
+      "ID": "8990",
+      "post_type": "page",
+      "post_status": "publish",
+      "post_name": "contact-us-2"
+    }
+  ],
+  "purged": {
+    "ok": true
+  },
+  "live": {
+    "home": {
+      "http": 200,
+      "final": "https://www.rukn-eltatawer.com/qa/",
+      "hreflang": [
+        "ar",
+        "en",
+        "x-default"
+      ],
+      "switch_en": [],
+      "fake_en_hrefs": [],
+      "title": "ركن التطور قطر | كشف تسربات وعزل أسطح وصيانة في الدوحة",
+      "canonical": [
+        "https://www.rukn-eltatawer.com/qa/"
+      ],
+      "robots": [],
+      "marker_2026": false,
+      "uae_leak_href": false
+    },
+    "leak": {
+      "http": 200,
+      "final": "https://www.rukn-eltatawer.com/qa/water-leak-detection-company-in-qatar/",
+      "hreflang": [
+        "ar",
+        "en",
+        "x-default"
+      ],
+      "switch_en": [],
+      "fake_en_hrefs": [],
+      "title": "شركة كشف تسربات المياه في قطر | ركن التطور قطر",
+      "canonical": [
+        "https://www.rukn-eltatawer.com/qa/water-leak-detection-company-in-qatar/"
+      ],
+      "robots": [],
+      "marker_2026": true,
+      "uae_leak_href": false
+    },
+    "city": {
+      "http": 200,
+      "final": "https://www.rukn-eltatawer.com/qa/water-leak-detection-doha/",
+      "hreflang": [
+        "ar",
+        "x-default"
+      ],
+      "switch_en": [],
+      "fake_en_hrefs": [],
+      "title": "شركة كشف تسربات المياه في الدوحة | ركن التطور قطر",
+      "canonical": [
+        "https://www.rukn-eltatawer.com/qa/water-leak-detection-doha/"
+      ],
+      "robots": [],
+      "marker_2026": false,
+      "uae_leak_href": false
+    },
+    "cat": {
+      "http": 200,
+      "final": "https://www.rukn-eltatawer.com/qa/water-leak-detection/",
+      "hreflang": [
+        "ar",
+        "x-default"
+      ],
+      "switch_en": [],
+      "fake_en_hrefs": [],
+      "title": "كشف تسربات المياه | ركن التطور قطر",
+      "canonical": [
+        "https://www.rukn-eltatawer.com/qa/water-leak-detection/"
+      ],
+      "robots": [],
+      "marker_2026": false,
+      "uae_leak_href": false
+    },
+    "svc": {
+      "http": 200,
+      "final": "https://www.rukn-eltatawer.com/qa/services/water-leak-detection/",
+      "hreflang": [],
+      "switch_en": [],
+      "fake_en_hrefs": [],
+      "title": "كشف تسربات المياه | ركن التطور قطر",
+      "canonical": [
+        "https://www.rukn-eltatawer.com/qa/water-leak-detection-company-in-qatar/"
+      ],
+      "robots": [
+        "noindex, follow"
+      ],
+      "marker_2026": false,
+      "uae_leak_href": false
+    },
+    "en_leak": {
+      "http": 200,
+      "final": "https://www.rukn-eltatawer.com/qa/en/water-leak-detection-qatar-en/",
+      "hreflang": [
+        "ar",
+        "en",
+        "x-default"
+      ],
+      "switch_en": [],
+      "fake_en_hrefs": [],
+      "title": "Water leak detection in Qatar without breaking | Rukn El-Tatawer Qatar",
+      "canonical": [
+        "https://www.rukn-eltatawer.com/qa/en/water-leak-detection-qatar-en/"
+      ],
+      "robots": [],
+      "marker_2026": false,
+      "uae_leak_href": false
+    }
+  }
+}
